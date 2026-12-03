@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Odelan</title>
+<link rel="stylesheet" href="/static/style.css?v=3">
+</head>
+<body>
+<main class="layout">
+  <section class="core">
+    <canvas id="orb" aria-label="Estado de Odelan"></canvas>
+    <div class="core-label">
+      <div class="brand">ODELAN</div>
+      <div id="state" class="state">En línea</div>
+      <div id="models" class="models"></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <header class="panel-head">
+      <div>
+        <h1>Conversación</h1>
+        <p id="kb" class="muted">Base de conocimiento: —</p>
+      </div>
+      <div class="head-actions">
+        <button id="hush" class="ghost" type="button" title="Callar a Odelan">⏹ Callar</button>
+        <button id="newConv" class="ghost" type="button">Nueva conversación</button>
+      </div>
+    </header>
+
+    <div id="log" class="log" aria-live="polite"></div>
+
+    <form id="form" class="composer">
+      <textarea id="input" rows="1" placeholder="¿En qué le ayudo, señor?" autocomplete="off"></textarea>
+      <button id="send" type="submit">Enviar</button>
+    </form>
+  </section>
+</main>
+<script src="/static/avatar.js?v=10"></script>
+<script src="/static/app.js?v=5"></script>
+</body>
+</html>

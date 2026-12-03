@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Odelan</title>
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif; user-select: none; }
+  #orb { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .caption { position: absolute; left: 14px; right: 14px; bottom: 14px; padding: 8px 12px; border-radius: 12px;
+    background: rgba(5, 10, 16, .78); color: #dbe7f3; font-size: 12.5px; line-height: 1.4; text-align: center;
+    max-height: 5.6em; overflow: hidden; opacity: 0; transition: opacity .25s; }
+  .caption.on { opacity: 1; }
+  .has-character #orb { height: 360px; bottom: auto; }
+  .caption.warn { color: #ffcf85; }
+</style>
+</head>
+<body>
+<canvas id="orb" title="Clic para callar a Odelan"></canvas>
+<div id="caption" class="caption"></div>
+<script>window.ORB_CENTER_Y = 0.40;</script>
+<script src="/static/avatar.js?v=10"></script>
+<script>
+(() => {
+  const cap = document.getElementById("caption");
+  const say = (text, warn) => {
+    cap.textContent = text || "";
+    cap.classList.toggle("on", !!text);
+    cap.classList.toggle("warn", !!warn);
+  };
+  function connect() {
+    const ws = new WebSocket(`ws://${location.host}/ws`);
+    document.body.onclick = () => { if (ws.readyState === 1) ws.send(JSON.stringify({ type: "voice_stop" })); };
+    ws.onclose = () => setTimeout(connect, 1500);
+    ws.onmessage = (m) => {
+      const ev = JSON.parse(m.data);
+      if (ev.type === "voice_levels") window.Orb.talk(ev.levels, ev.step, ev.pos);
+      else if (ev.type === "voice_stop") window.Orb.quiet();
+      else if (ev.type === "voice_state") {
+        window.Orb.set(ev.state);
+        say(ev.state === "idle" ? "" : ev.text, ev.state === "waiting");
+      }
+    };
+  }
+  connect();
+})();
+</script>
+</body>
+</html>

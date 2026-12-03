@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bocetos del personaje de Jarvis</title>
+<style>
+  :root {
+    --stage: #10243d; --floor: #183454; --text: #eaf3fc; --soft: #a9c0d8; --line: #355576; --active: #ffc267;
+    font-family: "Avenir Next", Avenir, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body { min-height: 100vh; display: flex; flex-direction: column; color: var(--text);
+    background: linear-gradient(var(--stage) 0 62%, var(--floor) 62%); background-attachment: fixed; }
+  h1 { margin: 0; padding: 20px 28px 0; font-size: 22px; font-weight: 600; }
+  .cast { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end;
+    padding: 8px 20px 20px; gap: 12px; }
+  figure { margin: 0; display: flex; flex-direction: column; align-items: center; min-width: 0; }
+  canvas { display: block; width: 100%; height: min(64vh, 640px); }
+  .small canvas { width: 300px; max-width: 100%; height: 360px; }
+  figcaption { max-width: 34ch; padding-top: 10px; text-align: center; }
+  figcaption strong { display: block; font-size: 18px; font-weight: 600; }
+  figcaption span { display: block; margin-top: 3px; color: var(--soft); font-size: 14px; line-height: 1.4; }
+  .controls { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+    padding: 14px 20px; background: #0c1c31; }
+  button { min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 8px; background: transparent;
+    color: var(--text); font: inherit; font-size: 15px; cursor: pointer; }
+  button:hover { border-color: var(--soft); }
+  button:focus-visible { outline: 3px solid var(--active); outline-offset: 2px; }
+  button[aria-pressed="true"] { background: var(--active); border-color: var(--active); color: #1c1403; font-weight: 600; }
+  #size { margin-left: 16px; }
+  #note { flex-basis: 100%; margin: 0; text-align: center; color: var(--soft); font-size: 13px; }
+  #note:empty { display: none; }
+  @media (max-width: 720px) {
+    .cast { grid-template-columns: 1fr; gap: 28px; }
+    canvas { height: 340px; }
+    button { padding: 0 11px; font-size: 14px; }
+    #size { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+<h1>Elige el personaje de Jarvis</h1>
+
+<main class="cast" id="cast">
+  <figure>
+    <canvas data-kind="mayordomo" role="img" aria-label="Mayordomo holográfico animado"></canvas>
+    <figcaption><strong>Mayordomo</strong><span>Un holograma elegante. Su monóculo gira cuando piensa.</span></figcaption>
+  </figure>
+  <figure>
+    <canvas data-kind="robot" role="img" aria-label="Robot compacto animado"></canvas>
+    <figcaption><strong>Robot</strong><span>Amigable y fácil de ver en pequeño. Abre las orejas cuando te escucha.</span></figcaption>
+  </figure>
+  <figure>
+    <canvas data-kind="particulas" role="img" aria-label="Rostro de partículas animado"></canvas>
+    <figcaption><strong>Partículas</strong><span>Descansa como la esfera actual y forma un rostro cuando lo llamas.</span></figcaption>
+  </figure>
+</main>
+
+<div class="controls">
+  <button type="button" data-state="idle" aria-pressed="true">Reposo</button>
+  <button type="button" data-state="listening" aria-pressed="false">Escuchando</button>
+  <button type="button" data-state="thinking" aria-pressed="false">Pensando</button>
+  <button type="button" data-state="waiting" aria-pressed="false">Pide permiso</button>
+  <button type="button" data-state="speaking" aria-pressed="false">Hablar con su voz</button>
+  <button type="button" id="size" aria-pressed="false">Tamaño de ventana flotante</button>
+  <p id="note" role="status"></p>
+</div>
+
+<audio id="voice" src="/static/bocetos-voz.wav" preload="auto"></audio>
+<script src="/static/characters.js"></script>
+<script>
+(() => {
+  const cast = [...document.querySelectorAll("canvas")].map((cv) => JarvisCharacters.create(cv, cv.dataset.kind));
+  const buttons = [...document.querySelectorAll("[data-state]")];
+  const voice = document.getElementById("voice");
+  const note = document.getElementById("note");
+  let audio, analyser, samples, raf = 0;
+
+  function show(state) {
+    cast.forEach((p) => p.set(state));
+    buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.state === state)));
+  }
+
+  function silence() {
+    cancelAnimationFrame(raf);
+    voice.pause();
+    cast.forEach((p) => p.level(0));
+  }
+
+  // La boca sigue el volumen real del audio en cada instante.
+  function follow() {
+    analyser.getFloatTimeDomainData(samples);
+    let sum = 0;
+    for (const v of samples) sum += v * v;
+    const loud = Math.sqrt(sum / samples.length);
+    cast.forEach((p) => p.level((loud - 0.012) * 6.5));
+    raf = requestAnimationFrame(follow);
+  }
+
+  async function speak() {
+    note.textContent = "";
+    try {
+      if (!audio) {
+        audio = new AudioContext();
+        analyser = audio.createAnalyser();
+        analyser.fftSize = 1024;
+        samples = new Float32Array(analyser.fftSize);
+        audio.createMediaElementSource(voice).connect(analyser);
+        analyser.connect(audio.destination);
+      }
+      await audio.resume();
+      voice.currentTime = 0;
+      await voice.play();
+      follow();
+    } catch {
+      show("idle");
+      note.textContent = "El navegador no pudo reproducir la voz. Abre esta página en Chrome o Safari y vuelve a intentarlo.";
+    }
+  }
+
+  voice.addEventListener("ended", () => { silence(); show("idle"); });
+  buttons.forEach((b) => b.addEventListener("click", () => {
+    silence();
+    show(b.dataset.state);
+    if (b.dataset.state === "speaking") speak();
+  }));
+  document.getElementById("size").addEventListener("click", (e) => {
+    const on = document.getElementById("cast").classList.toggle("small");
+    e.currentTarget.setAttribute("aria-pressed", String(on));
+  });
+  window.bocetos = { cast, show }; // para revisar los bocetos desde la consola
+})();
+</script>
+</body>
+</html>
