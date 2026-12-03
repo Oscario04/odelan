@@ -1,4 +1,58 @@
-# Odelan — asistente personal
+# Odelan 🎙️: asistente personal por voz, local y con permisos
+
+**Un agente de IA que vive en tu Mac:** lo llamas por su nombre, le hablas y responde con voz natural. Investiga, organiza, redacta y hace tareas reales (correo, agenda, navegador, archivos y apps), pero **antes de cualquier acción con efectos te pide permiso.**
+
+## Lo más importante
+
+| | |
+|---|---|
+| 🗣️ **Palabra de activación propia** | Un detector ligero (~2 % de un núcleo) escucha "Odelan" y Whisper lo confirma antes de activarse. Lo entrené solo con voces sintéticas, sin grabar a nadie. |
+| 🧠 **Cerebro híbrido** | Usa OpenAI o un modelo local con Ollama (qwen). Si uno falla (por falta de saldo o de internet), cambia solo al otro. |
+| 📚 **Memoria con embeddings locales** | Base de conocimiento con búsqueda semántica (`nomic-embed-text`), sin mandar tus datos fuera. |
+| 🔊 **Voz natural** | Kokoro para hablar en español de México. Puedes interrumpirlo diciendo su nombre. |
+| 🛡️ **Permisos por nivel** | Algunas acciones son libres, otras piden tu "sí" y otras están bloqueadas, como escribir contraseñas, tarjetas o códigos y descargar archivos. Puedes aprobar por voz, en el panel o en una ventana nativa de macOS. |
+| 🖥️ **Control de macOS** | Una app propia en Swift (*Jarvis Control*) con ícono en la barra de menús, ventana de permiso a prueba de clics accidentales y atajo para detener todo. |
+| 🎨 **Interfaz en pixel art** | El personaje está dibujado con código, sin imágenes, y mueve la boca según el volumen de su voz. |
+
+## Cómo funciona
+
+```mermaid
+flowchart LR
+    M[Micrófono] --> W[Detector de 'Odelan'<br/>+ confirmación con Whisper]
+    W --> S[Whisper<br/>voz → texto]
+    S --> A[Agente<br/>pensar → herramientas → responder]
+    A <--> L[LLM<br/>OpenAI ⇄ Ollama]
+    A <--> K[Memoria<br/>embeddings locales]
+    A --> P{¿La acción tiene efectos?}
+    P -- sí --> U[Pide tu permiso<br/>voz · panel · app Swift]
+    U --> T
+    P -- no --> T[Herramientas<br/>correo · agenda · web · archivos · macOS · Telegram]
+    T --> A
+    A --> V[Kokoro<br/>texto → voz]
+```
+
+## Herramientas que puede usar
+
+Correo (Gmail, Outlook/Microsoft e IMAP), Google Calendar, búsqueda y lectura de páginas web, Chrome con un perfil aislado, archivos dentro de una carpeta de trabajo, comandos (con permiso), recordatorios, resumen de la mañana y avisos por Telegram.
+
+## Tecnologías
+
+`Python` · `FastAPI` · `WebSockets` · `Ollama` · `OpenAI API` · `Whisper` · `Kokoro TTS` · `embeddings` · `Swift / AppKit` · `JavaScript`
+
+## Privacidad desde el diseño
+
+- El audio se procesa en la computadora y no se guarda.
+- El servidor solo escucha en `127.0.0.1`.
+- Chrome usa un perfil propio: no ve tus pestañas, cuentas ni contraseñas.
+- Las claves viven en `.env`, que nunca se sube a git. Usa `.env.example` como guía.
+
+---
+
+Hecho por [Oscar Guzmán](https://github.com/Oscario04) · ¿Quieres un asistente o un agente así para tu negocio? [Escríbeme por LinkedIn](https://www.linkedin.com/in/oscar-guzman-496329280).
+
+---
+
+# Guía de uso
 
 > Antes se llamaba Jarvis. Para llamarlo, di **"Odelan"** o **"Hey Odelan"**. Se conservan los nombres internos
 > (`~/jarvis`, `JARVIS_*`, `com.jarvis.*`) y **Jarvis Control**. En esta guía, "Jarvis" también se refiere a Odelan.
